@@ -1,5 +1,8 @@
 package app.waymark.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,11 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -50,9 +56,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.waymark.BuildConfig
 import app.waymark.map.StyleVariant
+import app.waymark.pack.DownloadState
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,6 +70,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     val packs by vm.allPacks.collectAsStateWithLifecycle()
     val active by vm.pack.collectAsStateWithLifecycle()
     val progress by vm.importProgress.collectAsStateWithLifecycle()
+    val download by vm.download.collectAsStateWithLifecycle()
     val variant by vm.variant.collectAsStateWithLifecycle()
     val showPaths by vm.showPaths.collectAsStateWithLifecycle()
     var imperial by remember { mutableStateOf(vm.prefs.imperial) }
@@ -73,6 +82,19 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) vm.importFiles(uris, newPackId)
     }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        vm.startGbDownload()
+    }
+    fun launchDownload() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            vm.startGbDownload()
+        }
+    }
+    val gbComplete = packs.any { it.id == "gb" && it.usable && it.problems.isEmpty() }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -155,9 +177,55 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                     }
                 }
             }
+            if (!gbComplete || download.active) {
+                item {
+                    Surface(Modifier.fillMaxWidth(), shape = MurinTheme.CardShape, color = MaterialTheme.colorScheme.surface, border = MurinTheme.hairlineBorder) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Great Britain offline pack", style = MaterialTheme.typography.titleMedium)
+                            when {
+                                download.active -> {
+                                    val pct = (download.fraction * 100).toInt()
+                                    Text(download.currentLabel.ifBlank { "Preparing download…" }, style = MaterialTheme.typography.bodyMedium)
+                                    if (download.status == DownloadState.Status.CHECKING || download.totalBytes <= 0L) {
+                                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                                    } else {
+                                        LinearProgressIndicator(progress = { download.fraction }, Modifier.fillMaxWidth())
+                                        Text(
+                                            "${Formatter.formatShortFileSize(ctx, download.downloadedBytes)} of ${Formatter.formatShortFileSize(ctx, download.totalBytes)} · $pct%",
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    OutlinedButton(onClick = vm::cancelGbDownload, shape = RoundedCornerShape(14.dp)) { Text("Pause download") }
+                                }
+                                download.status == DownloadState.Status.ERROR -> {
+                                    Text(download.error ?: "Download interrupted.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                    Button(onClick = ::launchDownload, shape = RoundedCornerShape(14.dp)) {
+                                        Icon(Icons.Filled.CloudDownload, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Resume Great Britain download")
+                                    }
+                                }
+                                else -> {
+                                    Text(
+                                        "Whole country with contours, footpaths, place search, elevation and route snapping (4.2 GB, best on Wi-Fi).",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Button(onClick = ::launchDownload, shape = RoundedCornerShape(14.dp)) {
+                                        Icon(Icons.Filled.CloudDownload, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(if (download.status == DownloadState.Status.CANCELLED) "Resume Great Britain (4.2 GB)" else "Download Great Britain (4.2 GB)")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { picker.launch(arrayOf("*/*")) }, shape = RoundedCornerShape(14.dp)) { Text("Add pack files…") }
+                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, shape = RoundedCornerShape(14.dp)) { Text("Add pack files manually…") }
                     Text(
                         "Pick basemap.pmtiles, paths.pmtiles, places.db, dem.bin and manifest.json (any that you have). They are copied into " +
                             "the pack \"$newPackId\". Packs can also be copied straight into: ${vm.packs.root.absolutePath}",

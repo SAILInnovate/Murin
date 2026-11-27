@@ -15,8 +15,8 @@ android {
         applicationId = "app.murin.gb"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         // arm64 for phones, x86_64 for the emulator on Intel hosts. Keeps the APK well under 40 MB.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }

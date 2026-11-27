@@ -3,4 +3,5 @@
     <string name="app_name">Murin</string>
     <string name="recording_channel">Recording</string>
     <string name="recording_title">Recording your walk</string>
+    <string name="download_channel">Map downloads</string>
 </resources>

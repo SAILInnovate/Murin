@@ -24,25 +24,21 @@ Murin is a walking and cycling map app for Android, built for places with little
 
 > **Note:** Murin is for **Android phones** (it doesn't work on iPhones).
 
-### Step 1: Install the app
+### Step 1: Install Murin
 
-1. On your phone, tap here to download Murin:
-   **[Download Murin (`murin-0.3.0.apk`)](https://github.com/SAILInnovate/Murin/releases/latest/download/murin-0.3.0.apk)**
-   *(Or open the [Releases page](https://github.com/SAILInnovate/Murin/releases) and tap `murin-0.3.0.apk`.)*
-2. Once it finishes downloading, tap the downloaded file (or find it in your phone's **Files** / **Downloads** app).
+1. On your Android phone, tap here to download Murin:
+   **[Download Murin (`murin-0.4.0.apk`)](https://github.com/SAILInnovate/Murin/releases/latest/download/murin-0.4.0.apk)**
+   *(Or open the [Releases page](https://github.com/SAILInnovate/Murin/releases) and tap `murin-0.4.0.apk`.)*
+2. Once it finishes downloading, tap the downloaded file (or open it from your phone's **Files** / **Downloads** app).
 3. Android will say your browser or Files app isn't allowed to install apps yet — tap **Settings**, switch on **Allow from this source**, then go back and tap **Install**.
 4. If Google Play Protect pops up saying it doesn't recognise the app, tap **More details → Install anyway**. *(This is completely normal for a private app that isn't on the Play Store.)*
 
-### Step 2: Add your offline map pack
+### Step 2: Download the Great Britain map (one tap, on Wi-Fi)
 
-The app itself doesn't come with the map files built in (they are large), so you add them once:
-
-1. Download or copy the map pack files sent to you (`basemap.pmtiles`, `paths.pmtiles`, `places.db`, `dem.bin`, `routing.bin`, and `manifest.json`) onto your phone (for example into your **Downloads** folder).
-2. Open **Murin** and tap **Add a map pack** (or tap the menu **☰ → Map packs & settings**).
-3. Tap **Add pack files…**, select those map files, and wait while Murin copies them in.
-4. Once copied, tap the back arrow — your map is ready to use anywhere, even in airplane mode.
-
-*(You can delete the extra copies from your Downloads folder afterwards to free up space.)*
+1. Connect to Wi-Fi and open **Murin**.
+2. Tap **Download Great Britain (4.2 GB)**.
+3. You can lock your phone while it downloads — if Wi-Fi drops, it picks up right where it left off.
+4. Once it finishes, your map appears automatically and **works completely offline everywhere** — no phone signal needed!
 
 ---
 
@@ -76,7 +72,7 @@ The app itself doesn't come with the map files built in (they are large), so you
 ```text
 android/            Android app (Kotlin, Jetpack Compose, MapLibre Native, Room)
 tools/pipeline/     Scripts that build offline map packs from open data (Python, bash)
-dist/               Pre-built sideloadable APKs (latest: dist/murin-0.3.0.apk)
+dist/               Pre-built sideloadable APKs (latest: dist/murin-0.4.0.apk)
 PLAN.md             Original research and architecture notes
 ```
 
@@ -103,7 +99,7 @@ cd tools/pipeline
 Or copy a built pack directly over USB with `adb`:
 
 ```bash
-adb install dist/murin-0.3.0.apk
+adb install dist/murin-0.4.0.apk
 adb push ~/osmaps-data/packs/gb /sdcard/Android/data/app.murin.gb/files/packs/gb
 ```
 

@@ -3,6 +3,14 @@ package app.waymark.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.RectF
+import android.text.format.Formatter
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import app.waymark.pack.DownloadState
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -106,6 +114,7 @@ fun MapScreen(vm: MainViewModel, plan: PlanViewModel, lib: LibraryViewModel, onO
     val variant by vm.variant.collectAsStateWithLifecycle()
     val showPaths by vm.showPaths.collectAsStateWithLifecycle()
     val pack by vm.pack.collectAsStateWithLifecycle()
+    val download by vm.download.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     val results by vm.results.collectAsStateWithLifecycle()
     val pin by vm.pin.collectAsStateWithLifecycle()
@@ -362,29 +371,130 @@ fun MapScreen(vm: MainViewModel, plan: PlanViewModel, lib: LibraryViewModel, onO
             }
         }
 
-        // ---- no data yet ----
+        // ---- no data yet: one-tap Great Britain download ----
         if (pack == null) {
+            val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+                vm.startGbDownload()
+            }
+            fun launchDownload() {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    vm.startGbDownload()
+                }
+            }
+
             Surface(
-                Modifier.align(Alignment.Center).padding(28.dp),
+                Modifier.align(Alignment.Center).padding(24.dp),
                 shape = MurinTheme.PanelShape,
                 shadowElevation = 8.dp,
                 border = MurinTheme.hairlineBorder,
                 color = MaterialTheme.colorScheme.surface,
             ) {
-                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.Start) {
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.Start) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        MurinBadge(size = 44.dp)
+                        MurinBadge(size = 46.dp)
                         Column {
                             Text("Welcome to Murin", style = MaterialTheme.typography.titleMedium)
                             Text("Offline maps for Great Britain", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    Text(
-                        "Murin works completely offline, so it needs a map pack copied onto this phone first.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Button(onClick = onOpenSettings, shape = RoundedCornerShape(14.dp)) { Text("Add a map pack") }
+
+                    when {
+                        download.active -> {
+                            val pct = (download.fraction * 100).toInt()
+                            Text(
+                                download.currentLabel.ifBlank { "Preparing download…" },
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            if (download.status == DownloadState.Status.CHECKING || download.totalBytes <= 0L) {
+                                LinearProgressIndicator(Modifier.fillMaxWidth())
+                            } else {
+                                LinearProgressIndicator(progress = { download.fraction }, Modifier.fillMaxWidth())
+                                Text(
+                                    "${Formatter.formatShortFileSize(ctx, download.downloadedBytes)} of ${Formatter.formatShortFileSize(ctx, download.totalBytes)} · $pct%",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                "You can lock your phone — Murin will keep downloading in the background.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(onClick = vm::cancelGbDownload, shape = RoundedCornerShape(14.dp)) {
+                                Text("Pause download")
+                            }
+                        }
+
+                        download.status == DownloadState.Status.ERROR -> {
+                            Text(
+                                download.error ?: "Download paused — check your Wi-Fi and tap Resume.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Button(
+                                onClick = ::launchDownload,
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                                shape = RoundedCornerShape(14.dp),
+                            ) {
+                                Icon(Icons.Filled.CloudDownload, null, Modifier.size(19.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Resume download")
+                            }
+                            TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                Text("Or add pack files manually")
+                            }
+                        }
+
+                        download.status == DownloadState.Status.CANCELLED -> {
+                            Text(
+                                "Download paused — your progress is saved, so resuming picks up right where you left off.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Button(
+                                onClick = ::launchDownload,
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                                shape = RoundedCornerShape(14.dp),
+                            ) {
+                                Icon(Icons.Filled.CloudDownload, null, Modifier.size(19.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Resume Great Britain download")
+                            }
+                            TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                Text("Or add pack files manually")
+                            }
+                        }
+
+                        else -> {
+                            Text(
+                                "Download the Great Britain map once over Wi-Fi. After that, everything works completely offline — no signal needed.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Button(
+                                onClick = ::launchDownload,
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = RoundedCornerShape(14.dp),
+                            ) {
+                                Icon(Icons.Filled.CloudDownload, null, Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Download Great Britain (4.2 GB)")
+                            }
+                            Text(
+                                "Free space on this phone: ${Formatter.formatShortFileSize(ctx, vm.packs.freeSpaceBytes())} · pauses & resumes safely",
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                Text("Or add pack files manually")
+                            }
+                        }
+                    }
                 }
             }
         }

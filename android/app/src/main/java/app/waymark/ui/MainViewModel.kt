@@ -9,6 +9,9 @@ import app.waymark.geo.LatLon
 import app.waymark.geo.OsGrid
 import app.waymark.map.MapStyle
 import app.waymark.map.StyleVariant
+import app.waymark.pack.DownloadState
+import app.waymark.pack.PackDownloadBus
+import app.waymark.pack.PackDownloadService
 import app.waymark.pack.PackInfo
 import app.waymark.data.PinCategory
 import app.waymark.search.ResultKind
@@ -55,13 +58,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val pin = MutableStateFlow<Pin?>(null)
     val centre = MutableStateFlow<LatLon?>(null)
 
-    // ---- pack import ----
+    // ---- pack import & one-tap download ----
     val importProgress = MutableStateFlow<ImportProgress?>(null)
+    val download = PackDownloadBus.state
 
     init {
         search.open(pack.value?.places)
         viewModelScope.launch {
             pack.collectLatest { search.open(it?.places) }
+        }
+        viewModelScope.launch {
+            download.collect { st ->
+                if (st.status == DownloadState.Status.DONE) refreshPacks()
+            }
         }
         @OptIn(FlowPreview::class)
         viewModelScope.launch {
@@ -126,4 +135,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun dismissImport() { importProgress.value = null }
+
+    fun startGbDownload() { PackDownloadService.start(a) }
+    fun cancelGbDownload() { PackDownloadService.cancel(a) }
+    fun dismissDownloadNotice() { PackDownloadBus.clearErrorOrDone() }
 }
