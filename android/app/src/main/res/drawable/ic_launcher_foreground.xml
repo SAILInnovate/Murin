@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Concentric organic topographic contour rings -->
+    <path android:strokeColor="#5CF3EFE6" android:strokeWidth="1.45" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M54,23 C71.5,22.5 84.5,36 84,54 C83.5,71.5 70.5,85 53,84.5 C36,84 24,71 24.5,54 C25,36.5 37,23.5 54,23 Z" />
+    <path android:strokeColor="#A8F3EFE6" android:strokeWidth="1.55" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M54,30 C67.5,29.8 77.5,40.5 77.2,54 C76.9,67.5 66.8,78 53.3,77.6 C40.2,77.2 30.8,67 31.2,54 C31.6,41 41,30.2 54,30 Z" />
+    <!-- Murin twin-peak 'M' ridge monogram -->
+    <path android:strokeColor="#F3EFE6" android:strokeWidth="4.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M37,65.5 L45.5,47 L54,58.5 L62.5,47 L71,65.5" />
+    <!-- Burnished ochre 4-point compass star above the col -->
+    <path android:fillColor="#DFA85A"
+        android:pathData="M54,34.5 Q54.9,38.1 58.5,39 Q54.9,39.9 54,43.5 Q53.1,39.9 49.5,39 Q53.1,38.1 54,34.5 Z" />
+</vector>

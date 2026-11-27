@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Deep Highland Pine field -->
+    <path android:fillColor="#17332A" android:pathData="M0,0h108v108h-108z" />
+    <!-- Subtle upland contour lines sweeping across the backdrop -->
+    <path android:strokeColor="#21463A" android:strokeWidth="1.05" android:fillColor="#00000000"
+        android:pathData="M-6,28 C18,22 38,32 60,24 C80,17 96,22 114,16" />
+    <path android:strokeColor="#21463A" android:strokeWidth="1.05" android:fillColor="#00000000"
+        android:pathData="M-6,38 C20,32 40,42 62,34 C82,27 98,32 114,26" />
+    <path android:strokeColor="#21463A" android:strokeWidth="1.05" android:fillColor="#00000000"
+        android:pathData="M-6,78 C18,84 42,74 66,81 C86,87 98,81 114,87" />
+    <path android:strokeColor="#21463A" android:strokeWidth="1.05" android:fillColor="#00000000"
+        android:pathData="M-6,88 C20,94 44,84 68,91 C88,97 100,91 114,97" />
+</vector>

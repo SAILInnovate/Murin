@@ -1,0 +1,16 @@
+.DS_Store
+*.pyc
+__pycache__/
+.venv/
+
+# Android build artifacts & machine-local paths
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/*.iml
+android/build/
+android/app/build/
+android/local.properties
+
+# APKs are distributed via GitHub Releases (not tracked in git history)
+dist/*.apk
